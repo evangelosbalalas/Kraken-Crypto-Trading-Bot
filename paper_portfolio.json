@@ -1,0 +1,8 @@
+{
+  "cash": 1000.0,
+  "units": {
+    "BTC": 0.0,
+    "ETH": 0.0
+  },
+  "start_capital": 1000.0
+}
