@@ -18,3 +18,6 @@
 2026-11-30 21:58:49,139 | Already ran for 2026-11-30. Skipping.
 2026-11-30 21:58:51,123 | Telegram: token length 46, has colon True, chat_id set True
 2026-11-30 21:58:51,547 | Telegram status 400: {"ok":false,"error_code":400,"description":"Bad Request: chat not found"}
+2026-11-30 22:03:50,591 | Already ran for 2026-11-30. Skipping.
+2026-11-30 22:03:52,663 | Telegram: token length 46, has colon True, chat_id set True
+2026-11-30 22:03:53,267 | Telegram status 200: {"ok":true,"result":{"message_id":35,"from":{"id":8507532961,"is_bot":true,"first_name":"Evan Trading Bot","username":"evan_kraken_crypto_bot"},"chat":{"id":6357768030,"first_name":"evangelos","last_n
