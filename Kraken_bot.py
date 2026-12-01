@@ -135,8 +135,8 @@ def send_telegram_message(message):
         log(f"Telegram status {r.status_code}: {r.text[:200]}")
         return 200 <= r.status_code <300
     except Exception as e:
-        log(f"Telegram error: {e}")
-       return False
+        log(f"Telegram error: {e}") 
+        return False
 
 
 # ============================================================
