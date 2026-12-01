@@ -29,7 +29,7 @@ import json
 import time
 import logging
 from datetime import datetime, timezone, date
-
+from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
 
@@ -124,7 +124,7 @@ def send_telegram_message(message):
     log(f"Telegram: token length {len(token)}, has colon {':' in token}, chat_id set {bool(chat_id)}")
     if not token or not chat_id or ":" not in token or "/" in token:
         log("Telegram: token/chat id missing or malformed, skipping")
-        return
+        return False
     try:
         import requests
         r = requests.post(
@@ -133,8 +133,10 @@ def send_telegram_message(message):
             timeout=10,
         )
         log(f"Telegram status {r.status_code}: {r.text[:200]}")
+        return 200 <= r.status_code <300
     except Exception as e:
         log(f"Telegram error: {e}")
+       return False
 
 
 # ============================================================
@@ -373,7 +375,7 @@ def send_report(ex, paper, action):
         lines.append(f"{a}: {holdings[a]:.6f} (~{holdings[a] * prices[a]['mid']:,.2f} {QUOTE})")
     lines.append("")
     lines.append(f"✅ Action: {action}")
-    send_telegram_message("\n".join(lines))
+   return send_telegram_message("\n".join(lines))
 
 
 # ============================================================
@@ -381,7 +383,8 @@ def send_report(ex, paper, action):
 # ============================================================
 
 def run_once(ex):
-    today = datetime.now(timezone.utc).date()
+    today = datetime.now(ZoneInfo("Europe/London")).date()
+    force_run = os.getenv("FORCE_RUN", "false").lower() == "true"
     state = load_json(STATE_FILE, {})
     paper = None
     notes = []
@@ -398,12 +401,11 @@ def run_once(ex):
             notes.append(f"Paper portfolio reset to {PAPER_START_CAPITAL:,.0f} {QUOTE}")
             log(notes[-1])
 
-    if state.get("last_run_date") == today.isoformat():
-        log(f"Already ran for {today}. Skipping.")
-        send_report(ex, paper, "Already ran today, no new action")
+    if state.get("last_run_date") == today.isoformat() and not force_run:
+        log(f"Already ran for {today} (Europe/London). Skipping silently.")
         return
 
-    log(f"=== run {today} | mode {MODE} | {', '.join(a + '/' + QUOTE for a in ASSETS)} ===")
+    log(f"=== run {today} (Europe/London) | force={force_run} | mode {MODE} | {', '.join(a + '/' + QUOTE for a in ASSETS)} ===")
     closes = fetch_closes(ex)
     if len(closes) < max(SMA_DAYS, 91) + 5:
         raise RuntimeError(f"Not enough candle history ({len(closes)} days)")
@@ -423,12 +425,18 @@ def run_once(ex):
         else:
             summary = "Rebalanced: " + ", ".join(f"{a} {target[a]:.0%}" for a in ASSETS)
 
-    new_state["last_run_date"] = today.isoformat()
-    save_json(STATE_FILE, new_state)    # saved only after a successful run
+    # Save position state immediately so a Telegram failure never causes duplicate trades
+    save_json(STATE_FILE, new_state)
 
     regime = "ON" if info.get("regime") else "OFF (cash)"
-    send_report(ex, paper, " | ".join(notes + [summary, f"Regime {regime}"]))
+    sent_ok = send_report(ex, paper, " | ".join(notes + [summary, f"Regime {regime}"]))
 
+    # Record last_run_date ONLY after Telegram succeeds
+    if sent_ok:
+        new_state["last_run_date"] = today.isoformat()
+        save_json(STATE_FILE, new_state)
+    else:
+        log("Telegram failed; leaving last_run_date unset so retry can send report.")
 
 def main():
     try:
