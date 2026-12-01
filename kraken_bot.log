@@ -21,3 +21,10 @@
 2026-11-30 22:03:50,591 | Already ran for 2026-11-30. Skipping.
 2026-11-30 22:03:52,663 | Telegram: token length 46, has colon True, chat_id set True
 2026-11-30 22:03:53,267 | Telegram status 200: {"ok":true,"result":{"message_id":35,"from":{"id":8507532961,"is_bot":true,"first_name":"Evan Trading Bot","username":"evan_kraken_crypto_bot"},"chat":{"id":6357768030,"first_name":"evangelos","last_n
+2026-12-01 00:05:28,014 | === run 2026-12-01 | mode paper | BTC/USD, ETH/USD ===
+2026-12-01 00:05:30,458 |    last completed close 2026-11-30 | info {'regime': False, 'days_since_rebalance': None}
+2026-12-01 00:05:30,458 |    target weights: BTC 0%, ETH 0% | cash 100%
+2026-12-01 00:05:32,350 |    equity 1,000.00 USD (using 1,000.00) | holdings BTC 0.000000, ETH 0.000000 | USD 1,000.00
+2026-12-01 00:05:32,350 |    nothing to trade
+2026-12-01 00:05:34,450 | Telegram: token length 46, has colon True, chat_id set True
+2026-12-01 00:05:34,854 | Telegram status 200: {"ok":true,"result":{"message_id":36,"from":{"id":8507532961,"is_bot":true,"first_name":"Evan Trading Bot","username":"evan_kraken_crypto_bot"},"chat":{"id":6357768030,"first_name":"evangelos","last_n
