@@ -375,7 +375,7 @@ def send_report(ex, paper, action):
         lines.append(f"{a}: {holdings[a]:.6f} (~{holdings[a] * prices[a]['mid']:,.2f} {QUOTE})")
     lines.append("")
     lines.append(f"✅ Action: {action}")
-   return send_telegram_message("\n".join(lines))
+    return send_telegram_message("\n".join(lines))
 
 
 # ============================================================
