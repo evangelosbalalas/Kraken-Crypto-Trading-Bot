@@ -1,15 +1,25 @@
-
 name: Run Kraken Trading Bot
 
 on:
   workflow_dispatch:
+    inputs:
+      force:
+        description: 'Force run (ignore daily idempotency check)'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
+concurrency:
+  group: kraken-trading-bot
+  cancel-in-progress: false
+
 jobs:
   run-bot:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -28,11 +38,16 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           KRAKEN_API_KEY: ${{ secrets.KRAKEN_API_KEY }}
           KRAKEN_API_SECRET: ${{ secrets.KRAKEN_API_SECRET }}
+          FORCE_RUN: ${{ inputs.force || 'false' }}
         run: python Kraken_bot.py
 
       - name: Commit updated state (if any)
         run: |
-          git config --local user.email "github-actions[bot]@://github.com"
-          git config --local user.name "github-actions[bot]"
-          git add -A
-          git diff --quiet && git diff --staged --quiet || (git commit -m "Update bot state" && git push)
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git add --ignore-errors bot_state.json paper_portfolio.json
+          if ! git diff --staged --quiet; then
+            git commit -m "Update state"
+            git pull --rebase
+            git push
+          fi
