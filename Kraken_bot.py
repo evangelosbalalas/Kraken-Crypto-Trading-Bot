@@ -166,7 +166,7 @@ def regime_on(btc_close, sma_days, band):
             state = True
         elif btc_close[t] < s * (1 - band):
             state = False
-    return state
+    return state, float(sma[-1])
 
 
 def core_weights(closes):
@@ -198,11 +198,15 @@ def vol_scale(closes, w):
 def decide(closes, state, today):
     """Returns (target_weights or None, new_state, info). None = do not trade."""
     new = dict(state)
-    on = regime_on(closes["btc"].values, SMA_DAYS, REGIME_BAND)
+    on, last_sma = regime_on(closes["btc"].values, SMA_DAYS, REGIME_BAND)
     last_reb = date.fromisoformat(state["last_reb_date"]) if state.get("last_reb_date") else None
     days_since = (today - last_reb).days if last_reb else 10**9
-    info = {"regime": on, "days_since_rebalance": None if last_reb is None else days_since}
-
+    info = {
+        "regime": on,
+        "sma100": last_sma,
+        "btc_close": float(closes["btc"].iloc[-1]),
+        "days_since_rebalance": None if last_reb is None else days_since,
+    }
     if not on:
         new.update(last_reb_date=None, base_w={}, cur_scale=1.0)
         return {a: 0.0 for a in ASSETS}, new, info
@@ -358,23 +362,53 @@ def rebalance(ex, target, paper):
 #                         DAILY REPORT
 # ============================================================
 
-def send_report(ex, paper, action):
+def send_report(ex, paper, action, info=None):
     prices = mid_prices(ex)
     holdings, quote = get_balances(ex, paper)
     value = quote + sum(holdings[a] * prices[a]["mid"] for a in ASSETS)
+    has_position = any(holdings[a] * prices[a]["mid"] > 1.0 for a in ASSETS)
 
-    lines = [f"🤖 Daily Report ({MODE})", "", f"💰 Portfolio value: {value:,.2f} {QUOTE}"]
+    lines = [f"🤖 Daily Report ({MODE})", "", f"💰 Portfolio: {value:,.2f} {QUOTE}"]
     if paper is not None:
         start = paper.get("start_capital", PAPER_START_CAPITAL)
         profit = value - start
         pct = profit / start * 100 if start else 0.0
         lines.append(f"📈 Profit: {profit:+,.2f} {QUOTE} ({pct:+.2f}%)")
+
     lines.append("")
     lines.append(f"💵 Cash: {quote:,.2f} {QUOTE}")
     for a in ASSETS:
-        lines.append(f"{a}: {holdings[a]:.6f} (~{holdings[a] * prices[a]['mid']:,.2f} {QUOTE})")
+        lines.append(f"• {a}: {holdings[a]:.6f} (~{holdings[a] * prices[a]['mid']:,.2f} {QUOTE})")
+
+    if info and info.get("sma100") and info.get("btc_close"):
+        btc_px = info["btc_close"]
+        sma100 = info["sma100"]
+        upper = sma100 * (1 + REGIME_BAND)
+        lower = sma100 * (1 - REGIME_BAND)
+        diff_sma = (btc_px / sma100 - 1) * 100
+        dist_buy = (upper / btc_px - 1) * 100
+        dist_exit = (lower / btc_px - 1) * 100
+
+        lines.append("")
+        lines.append("📊 Σήμα (BTC SMA 100 ±2%):")
+        lines.append(f"• BTC Close: {btc_px:,.2f} {QUOTE}")
+        lines.append(f"• SMA 100: {sma100:,.2f} {QUOTE} ({diff_sma:+.2f}%)")
+        if has_position:
+            lines.append(f"• Όριο Εξόδου (-2%): {lower:,.2f} ({dist_exit:+.2f}%)")
+        else:
+            lines.append(f"• Όριο Buy (+2%): {upper:,.2f} ({dist_buy:+.2f}%)")
+
+    if "Rebalanced: all in cash" in action:
+        status_label = "🚪 ΕΞΟΔΟΣ (Κλείσιμο θέσης σε Cash)"
+    elif "Rebalanced:" in action:
+        status_label = f"✅ BUY / REBALANCE ({action})"
+    elif has_position:
+        status_label = f"📈 Σε θέση (Διακράτηση) | {action}"
+    else:
+        status_label = f"⏳ Χωρίς θέση (Αναμονή) | {action}"
+
     lines.append("")
-    lines.append(f"✅ Action: {action}")
+    lines.append(f"📌 Κατάσταση: {status_label}")
     return send_telegram_message("\n".join(lines))
 
 
@@ -429,7 +463,7 @@ def run_once(ex):
     save_json(STATE_FILE, new_state)
 
     regime = "ON" if info.get("regime") else "OFF (cash)"
-    sent_ok = send_report(ex, paper, " | ".join(notes + [summary, f"Regime {regime}"]))
+    sent_ok = send_report(ex, paper, " | ".join(notes + [summary, f"Regime {regime}"]), info)
 
     # Record last_run_date ONLY after Telegram succeeds
     if sent_ok:
