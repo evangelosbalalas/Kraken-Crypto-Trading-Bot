@@ -328,7 +328,7 @@ def rebalance(ex, target, paper):
         elif delta > 0:
             plan.append((a, "buy", delta / px))
 
-     if not plan:
+       if not plan:
         log("   nothing to trade")
         return False
 
@@ -360,7 +360,6 @@ def rebalance(ex, target, paper):
     if MODE == "paper":
         save_json(PAPER_FILE, paper)
     return True
-
 
 # ============================================================
 #                         DAILY REPORT
