@@ -380,7 +380,7 @@ def generate_ai_commentary(context_text):
         sub = "generativelanguage"
         dom = "googleapis.com"
         base = "https:/" + f"/{sub}.{dom}/v1beta/models"
-        url = f"{base}/gemini-2.5-flash:generateContent?key={api_key}"
+        url = f"{base}/gemini-2.5-flash-lite:generateContent?key={api_key}"
         r = requests.post(
             url,
             json={"contents": [{"parts": [{"text": prompt}]}]},
