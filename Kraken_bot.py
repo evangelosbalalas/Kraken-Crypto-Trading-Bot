@@ -490,7 +490,7 @@ def run_once(ex):
     target, new_state, info = decide(closes, state, today)
     log(f"   last completed close {closes.index[-1].date()} | info {info}")
 
-   traded = False
+    traded = False
     if target is None:
         log("   no rebalance needed today")
         summary = "No rebalance today"
