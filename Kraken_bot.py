@@ -377,7 +377,7 @@ def generate_ai_commentary(context_text):
     )
     try:
         import requests
-       sub = "generativelanguage"
+        sub = "generativelanguage"
         dom = "googleapis.com"
         base = "https:/" + f"/{sub}.{dom}/v1beta/models"
         url = f"{base}/gemini-2.5-flash:generateContent?key={api_key}"
