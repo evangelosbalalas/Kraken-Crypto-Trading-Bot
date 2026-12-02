@@ -328,9 +328,9 @@ def rebalance(ex, target, paper):
         elif delta > 0:
             plan.append((a, "buy", delta / px))
 
-    if not plan:
+     if not plan:
         log("   nothing to trade")
-        return
+        return False
 
     # sells first (frees cash), then buys
     for a, side, amount in sorted(plan, key=lambda p: p[1] != "sell"):
@@ -341,28 +341,60 @@ def rebalance(ex, target, paper):
             amount = min(amount, max_amt)
 
         if MODE == "paper":
+            paper.setdefault("total_fees", 0.0)
             if side == "sell":
                 fill_px = prices[a]["bid"] * (1 - PAPER_SLIPPAGE)
+                paper["total_fees"] += amount * fill_px * PAPER_FEE
                 paper["cash"] += amount * fill_px * (1 - PAPER_FEE)
                 paper["units"][a] -= amount
             else:
                 fill_px = prices[a]["ask"] * (1 + PAPER_SLIPPAGE)
+                paper["total_fees"] += amount * fill_px * PAPER_FEE
                 paper["units"][a] += amount * (1 - PAPER_FEE)
                 paper["cash"] -= amount * fill_px
-            log(f"   PAPER {side} {amount:.6f} {symbol} @ {fill_px:,.2f}")
+            log(f"   PAPER {side} {amount:.6f} {symbol} @ {fill_px:.4f}")
         else:
             log(f"   LIVE {side} {amount:.8f} {symbol}")
             live_order(ex, symbol, side, amount)
 
     if MODE == "paper":
         save_json(PAPER_FILE, paper)
+    return True
 
 
 # ============================================================
 #                         DAILY REPORT
 # ============================================================
 
-def send_report(ex, paper, action, info=None):
+def generate_ai_commentary(context_text):
+    api_key = (os.environ.get("GEMINI_API_KEY") or "").strip()
+    if not api_key:
+        return None
+    prompt = (
+        "You are a concise trading bot reporter. Summarize the bot status below in 2 short, clear English sentences. "
+        "STRICT RULES: Use ONLY the exact numbers provided. Do NOT invent numbers, do NOT give financial advice, "
+        "do NOT predict prices, and do NOT question the bot's decision.\n\n"
+        f"{context_text}"
+    )
+    try:
+        import requests
+        url = f"https://googleapis.com{api_key}"
+        r = requests.post(
+            url,
+            json={"contents": [{"parts": [{"text": prompt}]}]},
+            timeout=10,
+        )
+        if r.status_code != 200:
+            log(f"Gemini API status {r.status_code}: {r.text[:150]}")
+            return None
+        data = r.json()
+        return data["candidates"][0]["content"]["parts"][0]["text"].strip()
+    except Exception as e:
+        log(f"Gemini AI skipped due to error: {e}")
+        return None
+
+
+def send_report(ex, paper, action, info=None, traded=False):
     prices = mid_prices(ex)
     holdings, quote = get_balances(ex, paper)
     value = quote + sum(holdings[a] * prices[a]["mid"] for a in ASSETS)
@@ -373,13 +405,16 @@ def send_report(ex, paper, action, info=None):
         start = paper.get("start_capital", PAPER_START_CAPITAL)
         profit = value - start
         pct = profit / start * 100 if start else 0.0
+        total_fees = paper.get("total_fees", 0.0)
         lines.append(f"📈 Profit: {profit:+,.2f} {QUOTE} ({pct:+.2f}%)")
+        lines.append(f"💸 Total Fees: {total_fees:,.2f} {QUOTE} ({PAPER_FEE * 100:.2f}% rate)")
 
     lines.append("")
     lines.append(f"💵 Cash: {quote:,.2f} {QUOTE}")
     for a in ASSETS:
         lines.append(f"• {a}: {holdings[a]:.6f} (~{holdings[a] * prices[a]['mid']:,.2f} {QUOTE})")
 
+    signal_summary = ""
     if info and info.get("sma100") and info.get("btc_close"):
         btc_px = info["btc_close"]
         sma100 = info["sma100"]
@@ -390,25 +425,34 @@ def send_report(ex, paper, action, info=None):
         dist_exit = (lower / btc_px - 1) * 100
 
         lines.append("")
-        lines.append("📊 Σήμα (BTC SMA 100 ±2%):")
+        lines.append("📊 Signal (BTC SMA 100 ±2%):")
         lines.append(f"• BTC Close: {btc_px:,.2f} {QUOTE}")
         lines.append(f"• SMA 100: {sma100:,.2f} {QUOTE} ({diff_sma:+.2f}%)")
         if has_position:
-            lines.append(f"• Όριο Εξόδου (-2%): {lower:,.2f} ({dist_exit:+.2f}%)")
+            lines.append(f"• Exit Threshold (-2%): {lower:,.2f} ({dist_exit:+.2f}%)")
+            signal_summary = f"BTC Close {btc_px:,.2f}, SMA100 {sma100:,.2f} ({diff_sma:+.2f}%), Exit threshold (-2%) {lower:,.2f} ({dist_exit:+.2f}%)."
         else:
-            lines.append(f"• Όριο Buy (+2%): {upper:,.2f} ({dist_buy:+.2f}%)")
+            lines.append(f"• Buy Threshold (+2%): {upper:,.2f} ({dist_buy:+.2f}%)")
+            signal_summary = f"BTC Close {btc_px:,.2f}, SMA100 {sma100:,.2f} ({diff_sma:+.2f}%), Buy threshold (+2%) {upper:,.2f} ({dist_buy:+.2f}%)."
 
-    if "Rebalanced: all in cash" in action:
-        status_label = "🚪 ΕΞΟΔΟΣ (Κλείσιμο θέσης σε Cash)"
-    elif "Rebalanced:" in action:
+    if traded and not has_position:
+        status_label = "🚪 EXIT (Closed position to 100% Cash)"
+    elif traded and has_position:
         status_label = f"✅ BUY / REBALANCE ({action})"
     elif has_position:
-        status_label = f"📈 Σε θέση (Διακράτηση) | {action}"
+        status_label = f"📈 In Position (Holding) | {action}"
     else:
-        status_label = f"⏳ Χωρίς θέση (Αναμονή) | {action}"
+        status_label = f"⏳ Out of Position (Waiting in Cash) | {action}"
 
     lines.append("")
-    lines.append(f"📌 Κατάσταση: {status_label}")
+    lines.append(f"📌 Status: {status_label}")
+
+    ai_context = f"Portfolio: {value:,.2f} {QUOTE}. Status: {status_label}. {signal_summary}"
+    ai_note = generate_ai_commentary(ai_context)
+    if ai_note:
+        lines.append("")
+        lines.append(f"🧠 AI Summary (Gemini):\n{ai_note}")
+
     return send_telegram_message("\n".join(lines))
 
 
@@ -447,15 +491,16 @@ def run_once(ex):
     target, new_state, info = decide(closes, state, today)
     log(f"   last completed close {closes.index[-1].date()} | info {info}")
 
+   traded = False
     if target is None:
         log("   no rebalance needed today")
         summary = "No rebalance today"
     else:
         log("   target weights: " + ", ".join(f"{a} {target[a]:.0%}" for a in ASSETS)
             + f" | cash {1 - sum(target.values()):.0%}")
-        rebalance(ex, target, paper)
+        traded = rebalance(ex, target, paper)
         if sum(target.values()) <= 0:
-            summary = "Rebalanced: all in cash"
+            summary = "Rebalanced: all in cash" if traded else "Already in cash"
         else:
             summary = "Rebalanced: " + ", ".join(f"{a} {target[a]:.0%}" for a in ASSETS)
 
@@ -463,8 +508,7 @@ def run_once(ex):
     save_json(STATE_FILE, new_state)
 
     regime = "ON" if info.get("regime") else "OFF (cash)"
-    sent_ok = send_report(ex, paper, " | ".join(notes + [summary, f"Regime {regime}"]), info)
-
+    sent_ok = send_report(ex, paper, " | ".join(notes + [summary, f"Regime {regime}"]), info, traded)
     # Record last_run_date ONLY after Telegram succeeds
     if sent_ok:
         new_state["last_run_date"] = today.isoformat()
