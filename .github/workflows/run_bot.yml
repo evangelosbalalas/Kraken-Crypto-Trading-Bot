@@ -46,7 +46,7 @@ jobs:
         run: |
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git config user.name "github-actions[bot]"
-          git add --ignore-errors bot_state.json paper_portfolio.json
+          git add --ignore-errors bot_state.json paper_portfolio.json kraken_bot.log
           if ! git diff --staged --quiet; then
             git commit -m "Update state"
             git pull --rebase
