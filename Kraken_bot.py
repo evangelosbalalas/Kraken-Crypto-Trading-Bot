@@ -329,8 +329,8 @@ def rebalance(ex, target, paper):
             plan.append((a, "buy", delta / px))
 
         if not plan:
-        log("   nothing to trade")
-        return False
+            log("   nothing to trade")
+            return False
 
     # sells first (frees cash), then buys
     for a, side, amount in sorted(plan, key=lambda p: p[1] != "sell"):
