@@ -84,3 +84,15 @@
 2026-12-04 12:36:39,056 | Telegram: token length 10, has colon False, chat_id set True
 2026-12-04 12:36:39,056 | Telegram: token/chat id missing or malformed, skipping
 2026-12-04 12:36:39,056 | Telegram failed; leaving last_run_date unset so retry can send report.
+2026-12-05 00:05:27,968 | === run 2026-12-05 (Europe/London) | force=False | mode paper | BTC/USD, ETH/USD ===
+2026-12-05 00:05:30,448 |    last completed close 2026-12-04 | info {'regime': False, 'sma100': 75914.336, 'btc_close': 45432.7, 'days_since_rebalance': None}
+2026-12-05 00:05:30,449 |    target weights: BTC 0%, ETH 0% | cash 100%
+2026-12-05 00:05:32,457 |    equity 1,000.00 USD (using 1,000.00) | holdings BTC 0.000000, ETH 0.000000 | USD 1,000.00
+2026-12-05 00:05:32,457 |    nothing to trade
+2026-12-05 00:05:34,642 | Gemini API status 404: {
+  "error": {
+    "code": 404,
+    "message": "This model models/gemini-2.5-flash-lite is no longer available to new users. Please update your code t
+2026-12-05 00:05:34,643 | Telegram: token length 10, has colon False, chat_id set True
+2026-12-05 00:05:34,643 | Telegram: token/chat id missing or malformed, skipping
+2026-12-05 00:05:34,643 | Telegram failed; leaving last_run_date unset so retry can send report.
