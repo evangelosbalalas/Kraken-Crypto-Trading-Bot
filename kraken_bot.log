@@ -174,3 +174,14 @@
     "message": "This model models/gemini-2.5-flash is no longer available to new users. Please update your code to use
 2026-12-09 00:05:36,004 | Telegram: token length 46, has colon True, chat_id set True
 2026-12-09 00:05:36,452 | Telegram status 200: {"ok":true,"result":{"message_id":53,"from":{"id":8507532961,"is_bot":true,"first_name":"Evan Trading Bot","username":"evan_kraken_crypto_bot"},"chat":{"id":6357768030,"first_name":"evangelos","last_n
+2026-12-10 00:05:26,358 | === run 2026-12-10 (Europe/London) | force=False | mode paper | BTC/USD, ETH/USD ===
+2026-12-10 00:05:28,836 |    last completed close 2026-12-09 | info {'regime': False, 'sma100': 74333.789, 'btc_close': 50430.0, 'days_since_rebalance': None}
+2026-12-10 00:05:28,836 |    target weights: BTC 0%, ETH 0% | cash 100%
+2026-12-10 00:05:30,828 |    equity 1,000.00 USD (using 1,000.00) | holdings BTC 0.000000, ETH 0.000000 | USD 1,000.00
+2026-12-10 00:05:30,828 |    nothing to trade
+2026-12-10 00:05:32,963 | Gemini API status 404: {
+  "error": {
+    "code": 404,
+    "message": "This model models/gemini-2.5-flash is no longer available to new users. Please update your code to use
+2026-12-10 00:05:32,964 | Telegram: token length 46, has colon True, chat_id set True
+2026-12-10 00:05:33,675 | Telegram status 200: {"ok":true,"result":{"message_id":54,"from":{"id":8507532961,"is_bot":true,"first_name":"Evan Trading Bot","username":"evan_kraken_crypto_bot"},"chat":{"id":6357768030,"first_name":"evangelos","last_n
