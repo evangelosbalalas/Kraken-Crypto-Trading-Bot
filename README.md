@@ -50,4 +50,21 @@ Tested on historical daily BTC/USD and ETH/USD data starting with *$1,000* (incl
 
 * *Automation & APIs:* Make.com, GitHub Actions REST API, Telegram Bot API, Google Gemini API
 * *Python:* ccxt, pandas, numpy, requests, zoneinfo
-Use code with caution.
+
+Live Execution Output (kraken_bot.log)
+
+Sample automated nightly run log demonstrating market regime evaluation, portfolio equity tracking, and Telegram delivery:
+text
+2026-12-16 00:05:23,914 | === run 2026-12-16 (Europe/London) | force=False | mode paper | BTC/USD, ETH/USD ===
+2026-12-16 00:05:26,658 | Last completed close 2026-12-15 | info {'regime': False, 'sma100': 72364.71, 'btc_close': 48238.6, 'days_since_rebalance': None}
+2026-12-16 00:05:26,658 | target weights: BTC 0%, ETH 0% | cash 100%
+2026-12-16 00:05:28,274 | equity 1,000.00 USD (using 1,000.00) | holdings BTC 0.000000, ETH 0.000000 | USD 1,000.00
+2026-12-16 00:05:28,274 | nothing to trade
+2026-12-16 00:05:30,883 | Telegram status 200: {"ok":true,"result":{"message_id":160,...}}
+
+Repository Structure & Tech Stack
+
+* Kraken_bot.py: Core Python engine handling REST API ingestion (ccxt), data validation, regime calculations, AI summary (Google Gemini API), and Telegram reporting.
+* .github/workflows/: GitHub Actions CI/CD workflow triggered by Make.com for scheduled nightly runs and automated state commits.
+* paper_portfolio.json & bot_state.json: Persistent JSON state tracking simulated balances and ensuring idempotency (preventing duplicate runs on the same day).
+* kraken_bot.log: Timestamped audit trail of every scheduled run and API response.
