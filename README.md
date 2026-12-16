@@ -51,7 +51,7 @@ Tested on historical daily BTC/USD and ETH/USD data starting with *$1,000* (incl
 * *Automation & APIs:* Make.com, GitHub Actions REST API, Telegram Bot API, Google Gemini API
 * *Python:* ccxt, pandas, numpy, requests, zoneinfo
 
-Live Execution Output (kraken_bot.log)
+## Live Execution Output (kraken_bot.log)
 
 Sample automated nightly run log demonstrating market regime evaluation, portfolio equity tracking, and Telegram delivery:
 text
@@ -62,7 +62,7 @@ text
 2026-12-16 00:05:28,274 | nothing to trade
 2026-12-16 00:05:30,883 | Telegram status 200: {"ok":true,"result":{"message_id":160,...}}
 
-Repository Structure & Tech Stack
+## Repository Structure & Tech Stack
 
 * Kraken_bot.py: Core Python engine handling REST API ingestion (ccxt), data validation, regime calculations, AI summary (Google Gemini API), and Telegram reporting.
 * .github/workflows/: GitHub Actions CI/CD workflow triggered by Make.com for scheduled nightly runs and automated state commits.
